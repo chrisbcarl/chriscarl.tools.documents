@@ -10,6 +10,7 @@ tools.shed.tex2pdf is functions that takes LaTeX and converts them to PDF
 tool are modules that define usually cli tools or mini applets that I or other people may find interesting or useful.
 
 Updates:
+    2026-11-27 - tools.shed.tex2pdf - error help like missing $ crap is so nebulous
     2026-10-12 - tools.shed.tex2pdf - pdflatex -interaction=nonstopmode -halt-on-error to avoid the 60sec delay for now
     2026-08-19 - tools.shed.tex2pdf - amazing what some distance will do to your understanding of your own codebase. added 2 passes of pdf2latex to deal with ??
     2026-04-03 - tools.shed.tex2pdf - if no bibliography contents, dont bother rendering...
@@ -92,8 +93,15 @@ def run_pdflatex(md_filename, output_dirpath, template):
                 res = p.wait(timeout=timeout)  # NOTE: biber can actually take like 20 seconds or so
             if res != 0:
                 with open(stdout, 'r', encoding='utf-8') as r:
-                    print(r.read())
+                    stdoutput = r.read()
+                    print(stdoutput)
                 LOGGER.error('%d / %d - %s, ERROR!', c + 1, len(cmds), subprocess.list2cmdline(cmd))
+                reasons = []
+                if '! Missing $ inserted.' in stdoutput:
+                    reasons += [('! Missing $ inserted.', 'unescaped underscores somewhere nearby (within a table)? even basic stuff like `this_seems_fine` just isnt...')]
+                if reasons:
+                    reason_txt = '\n'.join(f'    {reason_type!r}: {reason}' for r, (reason_type, reason) in enumerate(reasons))
+                    LOGGER.error('consider the following reasons:\n%s', reason_txt)
                 sys.exit(res)
         except subprocess.TimeoutExpired:
             kill(pid)
