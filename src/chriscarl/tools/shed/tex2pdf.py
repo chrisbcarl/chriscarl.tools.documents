@@ -96,12 +96,17 @@ def run_pdflatex(md_filename, output_dirpath, template):
                     stdoutput = r.read()
                     print(stdoutput)
                 LOGGER.error('%d / %d - %s, ERROR!', c + 1, len(cmds), subprocess.list2cmdline(cmd))
-                reasons = []
-                if '! Missing $ inserted.' in stdoutput:
-                    reasons += [('! Missing $ inserted.', 'unescaped underscores somewhere nearby (within a table)? even basic stuff like `this_seems_fine` just isnt...')]
-                if reasons:
-                    reason_txt = '\n'.join(f'    {reason_type!r}: {reason}' for r, (reason_type, reason) in enumerate(reasons))
-                    LOGGER.error('consider the following reasons:\n%s', reason_txt)
+                troubleshooting = {
+                    '! Missing $ inserted.': ['unescaped underscores somewhere nearby (within a table)? even basic stuff like `this_seems_fine` just isnt...'],
+                    '! Missing \\endcsname inserted.': ['possibly unicode somewhere in there!'],  # https://tex.stackexchange.com/a/147093
+                }
+                if any(trouble in stdoutput for trouble in troubleshooting):
+                    reasons = []
+                    for trouble, shoot in troubleshooting.items():
+                        reasons.append(f'    {trouble}')
+                        for shot in shoot:
+                            reasons.append(f'        {shot}')
+                    LOGGER.error('consider the following reasons:\n%s', '\n'.join(reasons))
                 sys.exit(res)
         except subprocess.TimeoutExpired:
             kill(pid)
