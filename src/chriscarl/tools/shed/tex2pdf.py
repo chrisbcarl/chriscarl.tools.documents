@@ -99,13 +99,15 @@ def run_pdflatex(md_filename, output_dirpath, template):
                 troubleshooting = {
                     '! Missing $ inserted.': ['unescaped underscores somewhere nearby (within a table)? even basic stuff like `this_seems_fine` just isnt...'],
                     '! Missing \\endcsname inserted.': ['possibly unicode somewhere in there!'],  # https://tex.stackexchange.com/a/147093
+                    '! Misplaced alignment tab character &.': ['possible HTML tomfoolery like &gt; instead of >'],
                 }
                 if any(trouble in stdoutput for trouble in troubleshooting):
                     reasons = []
                     for trouble, shoot in troubleshooting.items():
-                        reasons.append(f'    {trouble}')
-                        for shot in shoot:
-                            reasons.append(f'        {shot}')
+                        if trouble in stdoutput:
+                            reasons.append(f'    {trouble}')
+                            for shot in shoot:
+                                reasons.append(f'        {shot}')
                     LOGGER.error('consider the following reasons:\n%s', '\n'.join(reasons))
                 sys.exit(res)
         except subprocess.TimeoutExpired:
